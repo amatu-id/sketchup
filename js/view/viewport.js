@@ -544,7 +544,21 @@ export class Viewport {
         if (!vis) continue;
         const p = w(id); pts.push(p.x, p.y, p.z); kinds.push(1); prefs.push({ ents, v: id, path });
       }
-      for (const c of ents.curves.values()) { const p = c.center.clone().applyMatrix4(m); pts.push(p.x, p.y, p.z); kinds.push(3); prefs.push({ ents, curve: c.id, path }); }
+      for (const c of ents.curves.values()) {
+        const p = c.center.clone().applyMatrix4(m); pts.push(p.x, p.y, p.z); kinds.push(3); prefs.push({ ents, curve: c.id, path });
+        // quadrant points of circles / arcs (0°, 90°, 180°, 270°)
+        if (!(c.radius > 0) || !c.normal) continue;
+        const n = c.normal.clone().normalize();
+        let xa = c.xa ? c.xa.clone() : new THREE.Vector3(1, 0, 0);
+        xa.addScaledVector(n, -xa.dot(n)); if (xa.lengthSq() < 1e-9) xa = Math.abs(n.z) < 0.9 ? new THREE.Vector3(0, 0, 1).cross(n) : new THREE.Vector3(1, 0, 0).cross(n);
+        xa.normalize(); const ya = n.clone().cross(xa);
+        for (let k = 0; k < 4; k++) {
+          const a = (k * Math.PI) / 2;
+          if (c.arc) { const a0 = c.a0 || 0, a1 = c.a1 || 0; let t = a - a0; t = ((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); if (t < 1e-6 || t > a1 - a0 - 1e-6) continue; }
+          const q = c.center.clone().addScaledVector(xa, Math.cos(a) * c.radius).addScaledVector(ya, Math.sin(a) * c.radius).applyMatrix4(m);
+          pts.push(q.x, q.y, q.z); kinds.push(6); prefs.push({ ents, curve: c.id, quad: k, path });
+        }
+      }
       for (const g of ents.guides.values()) {
         if (!model.style.guides) break;
         const p = g.p.clone().applyMatrix4(m);

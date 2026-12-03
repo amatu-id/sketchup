@@ -60,6 +60,11 @@ export class Overlay {
     if (fill) { g.fill(); g.stroke(); } else { g.strokeStyle = color; g.stroke(); }
     g.restore();
   }
+  cross2(x, y, color, r = 5, w = 1.6) {
+    const g = this.g; g.save(); g.strokeStyle = '#fff'; g.lineWidth = w + 2; g.beginPath();
+    g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke();
+    g.strokeStyle = color; g.lineWidth = w; g.stroke(); g.restore();
+  }
   tooltip(x, y, text) {
     const g = this.g; g.save(); g.font = '12px -apple-system, "Segoe UI", sans-serif';
     const w = g.measureText(text).width + 10;
@@ -99,12 +104,40 @@ export class Overlay {
     app.tool?.draw?.(this);
     const m = this.marker;
     if (m) {
-      for (const l of m.lines || []) this.line(l[0], l[1], l[2], l[3] || 1.5, l[4] || [6, 4]);
+      const helpers = app.settings.snapHelpers !== false;
+      // helper dots of the hovered face / edge: corners, midpoints, centre
+      if (helpers && m.hints) {
+        g.save(); g.globalAlpha = 0.85;
+        const seen = new Set();
+        for (const h of m.hints) {
+          const q = this.P(h.p); if (q.behind) continue;
+          const k = Math.round(q.x) + ',' + Math.round(q.y); if (seen.has(k)) continue; seen.add(k);
+          if (h.k === 5) this.cross2(q.x, q.y, COL.face, 4.5);
+          else this.dot2(q.x, q.y, h.k === 1 ? COL.end : COL.mid, 2.6, 'circle', false);
+        }
+        g.restore();
+      }
+      // tracked (acquired) points: small dashed rings so you can see what the guides line up with
+      if (helpers && m.tracked) for (const p of m.tracked) {
+        const q = this.P(p); if (q.behind) continue;
+        g.save(); g.strokeStyle = COL.gray; g.lineWidth = 1; g.setLineDash([2, 2]); g.beginPath(); g.arc(q.x, q.y, 6, 0, Math.PI * 2); g.stroke(); g.restore();
+      }
+      for (const l of m.lines || []) {
+        this.line(l[0], l[1], l[2], l[3] || 1.5, l[4] || [6, 4]);
+        if (l[5] && helpers) {
+          const len = l[0].distanceTo(l[1]);
+          if (len > 1e-3) {
+            const s = this.seg(l[0], l[1]);
+            if (s && Math.hypot(s[1].x - s[0].x, s[1].y - s[0].y) > 40) this.label2((s[0].x + s[1].x) / 2, (s[0].y + s[1].y) / 2 - 10, app.units.format(len), { size: 11, color: l[2], border: l[2], bg: 'rgba(255,255,255,0.9)' });
+          }
+        }
+      }
       if (m.p) {
         const q = this.P(m.p);
         if (!q.behind) {
-          const shape = { end: 'circle', mid: 'circle', center: 'circle', edge: 'square', face: 'diamond', guide: 'square', gpoint: 'circle', intersect: 'circle' }[m.type];
-          if (shape) this.dot2(q.x, q.y, m.color, m.type === 'face' ? 4.5 : 5, shape, m.type !== 'center');
+          const shape = { end: 'circle', mid: 'circle', center: 'circle', edge: 'square', face: 'diamond', guide: 'square', gpoint: 'circle', intersect: 'circle', quad: 'circle', from: 'circle', ext: 'circle' }[m.type];
+          if (m.type === 'fcenter') this.cross2(q.x, q.y, m.color, 6, 2);
+          if (shape) this.dot2(q.x, q.y, m.color, m.type === 'face' ? 4.5 : m.type === 'from' || m.type === 'ext' ? 3.5 : 5, shape, m.type !== 'center' && m.type !== 'from' && m.type !== 'ext');
           if (m.label && app.settings.tooltips !== false) this.tooltip(q.x, q.y, m.label);
         }
       }

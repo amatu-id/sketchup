@@ -100,8 +100,8 @@ export class Dialogs {
       for (const b of nav.children) b.classList.toggle('on', b.dataset.t === t);
       pane.innerHTML = '';
       if (t === 'general') {
-        const opts = [['tooltips', 'Show inference tooltips'], ['autosave', 'Auto-save to this browser'], ['spaceSelect', 'Space bar activates Select']];
-        for (const [k, l] of opts) { const [row, i] = cb(k === 'spaceSelect' ? s[k] !== false : s[k], l); i.addEventListener('change', () => { s[k] = i.checked; app.saveSettings(); }); pane.append(row); }
+        const opts = [['tooltips', 'Show inference tooltips'], ['snapHelpers', 'Show snap helper points, dashed guide lines & distances'], ['autosave', 'Auto-save to this browser'], ['spaceSelect', 'Space bar activates Select']];
+        for (const [k, l] of opts) { const [row, i] = cb(k === 'spaceSelect' || k === 'snapHelpers' ? s[k] !== false : s[k], l); i.addEventListener('change', () => { s[k] = i.checked; app.saveSettings(); }); pane.append(row); }
         pane.append(h('p', { class: 'muted' }, 'Mouse, trackpad and touch sensitivity are under ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); show('nav'); } }, 'Navigation'), '.'));
       } else if (t === 'nav') {
         this.navPrefs(pane, () => show('nav'));

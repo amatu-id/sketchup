@@ -185,7 +185,7 @@ export class TextTool extends Tool {
     const app = this.app;
     if (r.type === 'face' && r.hit) { const f = r.hit.face; return app.units.formatArea(faceArea(r.hit.ents, f)); }
     if (r.type === 'edge' && r.edgeA) return app.units.format(r.edgeA.distanceTo(r.edgeB));
-    if (r.type === 'end' || r.type === 'mid' || r.type === 'center') { const p = r.p.clone().applyMatrix4(app.ctxInfo().inv); return `${app.units.format(p.x, { unit: false })}, ${app.units.format(p.y, { unit: false })}, ${app.units.format(p.z, { unit: false })}`; }
+    if (r.type === 'end' || r.type === 'mid' || r.type === 'center' || r.type === 'fcenter' || r.type === 'quad') { const p = r.p.clone().applyMatrix4(app.ctxInfo().inv); return `${app.units.format(p.x, { unit: false })}, ${app.units.format(p.y, { unit: false })}, ${app.units.format(p.z, { unit: false })}`; }
     return 'Text';
   }
   onDown(ev) {

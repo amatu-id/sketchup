@@ -304,7 +304,7 @@ function arcPoints(center, n, xa, r, a0, a1, segs) {
   for (let i = 0; i <= segs; i++) { const a = a0 + ((a1 - a0) * i) / segs; pts.push(center.clone().addScaledVector(xa, Math.cos(a) * r).addScaledVector(ya, Math.sin(a) * r)); }
   return pts;
 }
-const PT_SNAPS = new Set(['end', 'mid', 'center', 'intersect', 'gpoint']);
+const PT_SNAPS = new Set(['end', 'mid', 'center', 'intersect', 'gpoint', 'quad']);
 // Plane through the chord A→B while the last point is pulled (2 Point Arc bulge, 3 Point Arc end point):
 //  · a locked plane (Plane bar / arrow keys) or the one held with Shift
 //  · the plane through a snapped endpoint / midpoint

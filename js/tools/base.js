@@ -17,7 +17,7 @@ export class Tool {
   reset() { this.state = 0; this.app.view.overlay.marker = null; this.app.setVCB(this.vcbLabel || '', ''); }
   cancel() { if (this.live) this.app.cancelLive(); this.live = false; this.reset(); this.view.requestRender(); }
   status() { return this.hint || ''; }
-  setMarker(r) { this.view.overlay.marker = r ? { p: r.p, type: r.type, label: r.label, color: r.color, lines: r.lines } : null; }
+  setMarker(r) { this.view.overlay.marker = r ? { p: r.p, type: r.type, label: r.label, color: r.color, lines: r.lines, hints: r.hints, tracked: r.tracked } : null; }
   // inference in world space
   find(ev, o = {}) { const r = this.inf.find(ev.x, ev.y, { ...o, lockDir: o.lockDir ?? this.lockDir, start: o.start }); return r; }
   toLocal(p) { return p.clone().applyMatrix4(this.app.ctxInfo().inv); }

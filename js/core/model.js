@@ -465,12 +465,37 @@ export function removeCollinear(ents, vids) {
 export function faceIsLonely(ents, f) {
   return faceEdges(ents, f).every((e) => e.faces.size === 1);
 }
+// A face lying in a flat 2D sheet (its coplanar neighbours never meet a face in another plane) is not the
+// skin of a solid: pulling it must leave its footprint behind, else the new block has an open bottom.
+export function faceInFlatSheet(ents, f, limit = 4000) {
+  const seen = new Set([f.id]), stack = [f];
+  while (stack.length) {
+    const g = stack.pop();
+    for (const e of faceEdges(ents, g)) for (const x of e.faces) {
+      if (seen.has(x)) continue;
+      const h = ents.faces.get(x); if (!h) continue;
+      if (!coplanarFaces(h, f) && !(h.n.dot(f.n) < -1 + 1e-6 && Math.abs(h.d + f.d) < TOL)) return false;
+      seen.add(x); stack.push(h);
+      if (seen.size > limit) return false;
+    }
+  }
+  return true;
+}
+// should Push/Pull leave the start face in place (SketchUp "lonely face" rule, extended so blocks stay closed)
+export function pushPullKeeps(ents, f) {
+  if (faceIsLonely(ents, f)) return true;
+  const es = faceEdges(ents, f);
+  const border = es.some((e) => e.faces.size === 1);
+  const others = es.flatMap((e) => [...e.faces].filter((x) => x !== f.id).map((x) => ents.faces.get(x)).filter(Boolean));
+  if (border && others.some((g) => Math.abs(Math.abs(g.n.dot(f.n)) - 1) < 1e-6)) return true;
+  return faceInFlatSheet(ents, f);
+}
 export function pushPull(ents, fid, dist, keep = false) {
   const f = ents.faces.get(fid);
   if (!f || Math.abs(dist) < TOL) return null;
   const n = f.n.clone(), t = n.clone().multiplyScalar(dist), s = Math.sign(dist);
   const loops = f.loops.map((l) => l.slice());
-  const leave = keep || faceIsLonely(ents, f);
+  const leave = keep || pushPullKeeps(ents, f);
   const props = { mat: f.mat, back: f.back, tag: f.tag };
   const perp = (g) => Math.abs(g.n.dot(n)) < 1e-6;
   const fverts = new Set(loops.flat());
