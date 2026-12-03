@@ -53,6 +53,8 @@ export class App {
     this.setTool('select');
     this.view.rebuild();
     this.view.pushHistory();
+    window.addEventListener('pagehide', () => this.flushAutosave());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.flushAutosave(); });
     window.addEventListener('beforeunload', (e) => { if (this.dirty && !this.settings.autosave) { e.preventDefault(); e.returnValue = ''; } });
   }
   // ------------------------------------------------------------ events
@@ -183,7 +185,15 @@ export class App {
   scheduleAutosave() {
     if (!this.settings.autosave) return;
     clearTimeout(this._as);
-    this._as = setTimeout(() => { try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ t: Date.now(), name: this.fileName, model: modelToJSON(this.model), cam: this.view.saveCamera() })); } catch (e) { /* quota */ } }, 1500);
+    this._asPending = true;
+    this._as = setTimeout(() => this.flushAutosave(), 1500);
+  }
+  // write the pending autosave now (also on hide/unload, so the last edit reaches the account and other devices)
+  flushAutosave() {
+    clearTimeout(this._as);
+    if (!this._asPending) return;
+    this._asPending = false;
+    try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ t: Date.now(), name: this.fileName, model: modelToJSON(this.model), cam: this.view.saveCamera() })); } catch (e) { /* quota */ }
   }
   autosaved() { return safeJSON(localStorage.getItem(AUTOSAVE_KEY)); }
   loadModel(json, name = null, cam = null) {
