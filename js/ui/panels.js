@@ -85,10 +85,21 @@ export class Panels {
         chk(f.hidden, (v) => setAll('Hide', () => { f.hidden = v; }), 'Hidden'));
       return;
     }
+    if (n > 1 && s.edges.length === n) {
+      const es = s.edges.map((id) => ents.edges.get(id)).filter(Boolean), cid = es[0]?.curve;
+      if (cid != null && es.every((e) => e.curve === cid)) {
+        const c = ents.curves.get(cid), len = es.reduce((a, e) => a + ents.P(e.a).distanceTo(ents.P(e.b)), 0);
+        b.append(h('div', { class: 'ei-type' }, c && c.radius && !c.weld ? (c.arc ? 'Arc' : 'Circle') : 'Curve'),
+          h('div', { class: 'kv' }, h('span', {}, 'Length'), h('b', {}, fmt(len))),
+          c && c.radius && !c.weld ? h('div', { class: 'kv' }, h('span', {}, 'Radius'), h('b', {}, fmt(c.radius))) : null,
+          h('div', { class: 'kv' }, h('span', {}, 'Segments'), h('b', {}, String(es.length))));
+        return;
+      }
+    }
     if (n === 1 && s.edges.length) {
       const e = ents.edges.get(s.edges[0]); const len = ents.P(e.a).distanceTo(ents.P(e.b));
       const c = e.curve != null ? ents.curves.get(e.curve) : null;
-      b.append(h('div', { class: 'ei-type' }, c ? (c.arc ? 'Arc' : 'Circle') : 'Edge'),
+      b.append(h('div', { class: 'ei-type' }, c ? (c.weld || !c.radius ? 'Curve' : c.arc ? 'Arc' : 'Circle') : 'Edge'),
         field('Tag', tagSel(e.tag, (v) => setAll('Tag', () => { e.tag = v; }))),
         h('div', { class: 'kv' }, h('span', {}, 'Length'), h('b', {}, fmt(len))));
       if (c && c.radius) b.append(h('div', { class: 'kv' }, h('span', {}, 'Radius'), h('b', {}, fmt(c.radius))), h('div', { class: 'kv' }, h('span', {}, 'Segments'), h('b', {}, String(c.segs))));

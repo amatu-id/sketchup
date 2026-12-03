@@ -1,6 +1,7 @@
 // Command registry, default keyboard shortcuts (SketchUp defaults), menus and toolbars.
 import * as THREE from 'three';
 import { isMac } from '../tools/base.js';
+import { registerPluginCommands, pluginMenu } from '../plugins/index.js';
 
 // SketchUp default shortcuts. "Ctrl" means ⌘ on macOS.
 export const DEFAULT_KEYS = {
@@ -136,6 +137,7 @@ export function buildCommands(app) {
   // drawing plane of the shape tools (Plane bar above the view; arrow keys while a shape tool is active)
   for (const [m, label, keyHint] of [['auto', 'Auto (face under the cursor)', ''], ['h', 'Horizontal', '↑'], ['v', 'Vertical, Facing You', '↓'], ['x', 'Vertical, Facing Red', '→'], ['y', 'Vertical, Facing Green', '←']]) add('plane:' + m, label, () => app.setPlaneMode(m), { checked: () => (app.planeMode || 'auto') === m, radio: true, keyHint });
   add('view:planebar', 'Show Plane Bar', () => { app.settings.planeBar = app.settings.planeBar === false; app.saveSettings(); app.ui.refreshPlaneBar(); }, { checked: () => app.settings.planeBar !== false });
+  registerPluginCommands(app, C);
   void THREE;
   return C;
 }
@@ -151,6 +153,7 @@ export function menus(app) {
     { label: 'Camera', items: ['prevview', 'nextview', { label: 'Standard Views', items: ['view:top', 'view:bottom', 'view:front', 'view:back', 'view:left', 'view:right', 'view:iso'] }, sep, 'parallel', 'perspective', 'twopoint', sep, 'tool:orbit', 'tool:pan', 'tool:zoom', 'fov', 'tool:zoomwindow', 'zoomext', sep, 'tool:poscam', 'tool:walk', 'tool:look'] },
     { label: 'Draw', items: [{ label: 'Lines', items: ['tool:line', 'tool:freehand'] }, { label: 'Arcs', items: ['tool:arc', 'tool:arc2', 'tool:arc3', 'tool:pie'] }, { label: 'Shapes', items: ['tool:rect', 'tool:rotrect', 'tool:circle', 'tool:polygon'] }, sep, { label: 'Drawing Plane', items: ['plane:auto', 'plane:h', 'plane:v', 'plane:x', 'plane:y', sep, 'view:planebar'] }] },
     { label: 'Tools', items: ['tool:select', 'tool:eraser', 'tool:paint', 'autopaint', sep, 'tool:move', 'tool:rotate', 'tool:scale', 'tool:flip', sep, 'tool:pushpull', 'tool:followme', 'tool:offset', sep, 'tool:solid-shell', { label: 'Solid Tools', items: ['tool:solid-intersect', 'tool:solid-union', 'tool:solid-subtract', 'tool:solid-trim', 'tool:solid-split'] }, sep, 'tool:tape', 'tool:protractor', 'tool:axes', 'tool:dimension', 'tool:text', 'text3d', sep, 'tool:section'] },
+    { label: 'Plugins', items: pluginMenu(app), cls: 'menu-cols' },
     { label: 'Window', items: [{ label: 'Default Tray', items: Object.keys(panelLabel).map((p) => ({ cmd: 'panel:' + p, label: panelLabel[p] })) }, sep, 'modelinfo', 'prefs'] },
     { label: 'Help', items: ['help:welcome', 'help:keys', 'help:gestures', 'help:nav', sep, 'help:about'] },
   ];

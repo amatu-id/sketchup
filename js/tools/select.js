@@ -4,6 +4,16 @@ import { Tool, isMac } from './base.js';
 import { connected, splitSel, entsBox } from '../core/ops.js';
 import { faceEdges, eraseEdges, removeFace, getEdge } from '../core/model.js';
 
+// an edge that belongs to a welded curve / arc / circle selects the whole curve (like SketchUp)
+export function curveKeys(ents, key) {
+  if (key[0] !== 'e') return [key];
+  const e = ents.edges.get(+key.slice(1));
+  if (!e || e.curve == null) return [key];
+  const out = [];
+  for (const x of ents.edges.values()) if (x.curve === e.curve) out.push('e' + x.id);
+  return out.length ? out : [key];
+}
+
 export class SelectTool extends Tool {
   constructor(app) { super(app); this.id = 'select'; this.cursor = 'select'; this.hint = 'Select entities. Shift = toggle, ' + (isMac ? '⌥' : 'Ctrl') + ' = add, Shift+' + (isMac ? '⌥' : 'Ctrl') + ' = subtract. Drag left→right = window, right→left = crossing. Double-click a group to edit it.'; }
   onDown(ev) { this.down = { x: ev.x, y: ev.y, ev }; this.dragging = false; }
@@ -37,7 +47,7 @@ export class SelectTool extends Tool {
       } else {
         if (!k) { if (this.mode(ev) === 'set') app.clearSelection(); }
         else if (k.outside) { if (this.mode(ev) === 'set') { app.closeContext(true); } }
-        else app.applySelection([k.key], this.mode(ev));
+        else app.applySelection(curveKeys(app.ctxInfo().ents, k.key), this.mode(ev));
         this.lastClick = { t: now, key: k && k.key, n: 1 };
       }
     }

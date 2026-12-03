@@ -75,8 +75,8 @@ export class UI {
     for (const m of menus(app)) {
       const btn = h('button', { class: 'menu-top' }, m.label);
       const wrap = h('div', { class: 'menu-wrap' }, btn);
-      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); const open = wrap.classList.contains('open'); this.closeMenus(); if (!open) this.openMenu(wrap, m.items); });
-      btn.addEventListener('pointerenter', () => { if (this.menubar.querySelector('.menu-wrap.open') && !wrap.classList.contains('open')) { this.closeMenus(); this.openMenu(wrap, m.items); } });
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); const open = wrap.classList.contains('open'); this.closeMenus(); if (!open) this.openMenu(wrap, m.items, m.cls); });
+      btn.addEventListener('pointerenter', () => { if (this.menubar.querySelector('.menu-wrap.open') && !wrap.classList.contains('open')) { this.closeMenus(); this.openMenu(wrap, m.items, m.cls); } });
       this.menubar.append(wrap);
     }
     this.titleEl = h('div', { class: 'doc-title' }, 'Untitled');
@@ -89,10 +89,11 @@ export class UI {
     this.menubar.append(this.titleEl, right);
   }
   iconBtn(ic, title, fn) { return h('button', { class: 'tb', title, onclick: fn, html: icon(ic) }); }
-  openMenu(wrap, items) {
+  openMenu(wrap, items, cls) {
     wrap.classList.add('open');
     const list = this.renderMenuList(items);
     list.classList.add('dropdown');
+    if (cls) list.classList.add(...cls.split(' '));
     wrap.append(list);
   }
   renderMenuList(items) {

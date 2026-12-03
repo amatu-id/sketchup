@@ -369,3 +369,29 @@ textarea { resize: vertical; }
 .viewport { container-type: inline-size; }
 @container (max-width: 760px) { .pb-btn kbd, .pb-title { display: none; } }
 @container (max-width: 600px) { .pb-lb { display: none; } .pb-btn { padding: 6px 8px; } }
+
+/* Plugins menu dialogs */
+.plg-modal .modal-body { max-height: min(72vh, 640px); }
+.plg-form { min-width: 340px; }
+.plg-form .fld { grid-template-columns: 150px 1fr auto; }
+.plg-form .fld input.bad { outline: 2px solid var(--danger); }
+.plg-form .plg-chk { display: flex; margin: 6px 0; }
+.plg-intro { margin: 0 0 8px; max-width: 460px; }
+.plg-note { margin: 6px 0; max-width: 460px; }
+.plg-head { margin: 12px 0 2px; font-weight: 600; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+.plg-report { font-variant-numeric: tabular-nums; }
+.plg-table { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
+.plg-table th, .plg-table td { border-bottom: 1px solid var(--line2); padding: 4px 8px; text-align: left; white-space: nowrap; }
+.plg-table th { position: sticky; top: 0; background: var(--chrome2); color: var(--muted); font-weight: 600; }
+.plg-search { width: 100%; margin: 4px 0 8px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--chrome2); }
+.plg-mgr { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; }
+.plg-row { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line2); border-radius: 8px; cursor: pointer; }
+.plg-row input { margin-top: 3px; accent-color: var(--accent); }
+.plg-txt { display: grid; gap: 2px; }
+.plg-svg { width: 100%; background: #fff; border: 1px solid var(--line2); border-radius: 6px; }
+@media (max-width: 760px) { .plg-form { min-width: 0; } .plg-form .fld { grid-template-columns: 1fr; gap: 3px; } }
+/* long Plugins menu: two columns when the window is not tall enough */
+@media (max-height: 860px) {
+  .menu-list.menu-cols { display: grid; grid-template-columns: repeat(2, minmax(200px, 1fr)); column-gap: 4px; }
+  .menu-list.menu-cols > .menu-sep { grid-column: 1 / -1; }
+}
