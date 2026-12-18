@@ -34,6 +34,7 @@ export class Dialogs {
   confirmDiscard(next) { if (!this.app.dirty) { next(); return; } this.ui.modal('Save changes?', h('p', {}, `Save changes to “${this.app.fileName || 'Untitled'}” before continuing?`), [{ label: 'Cancel' }, { label: "Don't Save", run: () => next() }, { label: 'Save', primary: true, run: () => { this.app.io.save().then(() => next()); } }]); }
 
   welcome(isNew = false) {
+    this.app.flushAutosave();      // the model being worked on belongs in the list too
     const app = this.app, auto = app.autosaved();
     const templates = [['mm', 'Simple — Millimeters', 'Perspective, mm units'], ['m', 'Simple — Meters', 'Perspective, m units'], ['cm', 'Simple — Centimeters', 'Perspective, cm units'], ['arch', 'Architectural — Feet and Inches', 'Imperial'], ['plan', 'Plan View — Millimeters', 'Top view, parallel projection']];
     const list = h('div', { class: 'tpl' });
@@ -42,10 +43,24 @@ export class Dialogs {
       h('div', { class: 'welcome-logo', html: '<svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5z" fill="#d8262e"/><path d="M3 8l9 5 9-5M12 13v8" stroke="#fff" stroke-width="1.4" fill="none"/></svg>' }),
       h('h2', {}, 'Amatu Sketch'), h('p', { class: 'muted' }, 'Push/Pull 3D modeling in your browser, with working drawings export to PDF and AutoCAD DXF.'),
       h('button', { class: 'btn', onclick: () => { this.ui.closeModal(); app.io.open(); } }, h('span', { class: 'ic', html: icon('open') }), 'Open a file…'),
-      auto && auto.model ? h('button', { class: 'btn primary', onclick: () => { this.ui.closeModal(); app.loadModel(auto.model, auto.name, auto.cam); app.dirty = true; app.ui.updateTitle(); } }, h('span', { class: 'ic', html: icon('save') }), `Restore autosave (${new Date(auto.t).toLocaleString()})`) : null,
+      auto && auto.model ? h('button', { class: 'btn primary', onclick: () => { this.ui.closeModal(); app.openSaved(auto); } }, h('span', { class: 'ic', html: icon('save') }), `Restore autosave (${new Date(auto.t).toLocaleString()})`) : null,
       h('button', { class: 'btn', onclick: () => { this.ui.closeModal(); app.newModel('mm'); app.io.loadDemo(); } }, 'Open demo house'));
-    const body = h('div', { class: 'welcome' }, side, h('div', { class: 'welcome-main' }, h('h3', {}, 'Templates'), list));
+    const body = h('div', { class: 'welcome' }, side, h('div', { class: 'welcome-main' }, h('h3', {}, 'Templates'), list, this.savedList()));
     this.ui.modal(isNew ? 'New Model' : 'Welcome', body, [], { wide: true, cls: 'welcome-modal', noFocus: true });
+  }
+
+  savedList() {
+    const app = this.app, box = h('div', {});
+    if (!app.saved.length) return box;
+    const list = h('div', { class: 'tpl' });
+    for (const r of app.saved) {
+      const row = h('div', { style: 'display:flex;gap:6px;align-items:center' },
+        h('button', { class: 'tplbtn', style: 'flex:1;min-width:0', onclick: () => { this.ui.closeModal(); app.openSaved(r); } }, h('span', { class: 'ti', html: icon('save') }), h('span', {}, h('b', {}, r.name || 'Untitled'), h('small', {}, new Date(r.t).toLocaleString()))),
+        h('button', { class: 'btn', onclick: () => { if (confirm(`Delete “${r.name || 'Untitled'}” from all your devices?`)) app.deleteSaved(r).then(() => row.remove()).catch((e) => app.toast('Delete failed: ' + e.message)); } }, 'Delete'));
+      list.append(row);
+    }
+    box.append(h('h3', {}, 'Saved models'), list);
+    return box;
   }
 
   dialogModelInfo(tab = 'units') {

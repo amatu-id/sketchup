@@ -16,12 +16,24 @@ import { UI } from './ui/ui.js';
 import { buildCommands, DEFAULT_KEYS } from './ui/commands.js';
 import { cursorCSS } from './ui/icons.js';
 
+const newId = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const Models = (() => {
+  let p = null;
+  const open = () => p ||= new Promise((res, rej) => {
+    const r = indexedDB.open('amatu-sketchup', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('models', { keyPath: 'id' });
+    r.onsuccess = () => res(r.result); r.onerror = () => { p = null; rej(r.error); };
+  });
+  const run = async (mode, f) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('models', mode), q = f(t.objectStore('models')); t.oncomplete = () => res(q.result); t.onerror = t.onabort = () => rej(t.error); }); };
+  return { put: (r) => run('readwrite', (s) => s.put(r)), all: () => run('readonly', (s) => s.getAll()), del: (id) => run('readwrite', (s) => s.delete(id)) };
+})();
 const SETTINGS_KEY = 'amatu-sketch:settings', AUTOSAVE_KEY = 'amatu-sketch:autosave';
 
 export class App {
   constructor(root) {
     this.root = root;
     this.listeners = {};
+    this.modelId = newId(); this.saved = [];
     this.settings = Object.assign({ trackpad: isMac, invertZoom: false, zoomSpeed: 1, tooltips: true, autosave: true, keys: {}, panels: null, toolbars: null, trayWidth: 300, theme: 'light' }, safeJSON(localStorage.getItem(SETTINGS_KEY)));
     // 2026-11-14: trackpad two-finger swipe (orbit + pan) defaults to 70 % — drop swipe speeds saved before that once
     if ((this.settings.navRev || 0) < 2) { delete this.settings.tpOrbitSpeed; delete this.settings.tpPanSpeed; this.settings.navRev = 2; this.saveSettings(); }
@@ -193,10 +205,34 @@ export class App {
     clearTimeout(this._as);
     if (!this._asPending) return;
     this._asPending = false;
-    try { localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ t: Date.now(), name: this.fileName, model: modelToJSON(this.model), cam: this.view.saveCamera() })); } catch (e) { /* quota */ }
+    const rec = { id: this.modelId, t: Date.now(), name: this.fileName, model: modelToJSON(this.model), cam: this.view.saveCamera() };
+    this.saved = [rec, ...this.saved.filter((r) => r.id !== rec.id)];
+    this.storeModel(rec);
   }
-  autosaved() { return safeJSON(localStorage.getItem(AUTOSAVE_KEY)); }
+  // a failed save is tried again every 5 s until it is in, unless a newer state of the same model is waiting or it was deleted
+  storeModel(rec, told = false) {
+    Models.put(rec).catch((e) => {
+      console.warn('autosave', e);
+      if (!told) this.toast('Autosave gagal, dicoba lagi. Simpan juga lewat File › Save.');
+      setTimeout(() => { if (this.saved.includes(rec)) this.storeModel(rec, true); }, 5000);
+    });
+  }
+  // Saved models live in IndexedDB, one record each. Until 2026-12-18 there was a single localStorage slot (about 5 MB for
+  // all apps together): a big model was not saved at all, and a new model replaced the one before.
+  async loadSaved() {
+    try {
+      const old = safeJSON(localStorage.getItem(AUTOSAVE_KEY));
+      if (old && old.model) { await Models.put({ id: 'm' + old.t, ...old }); localStorage.removeItem(AUTOSAVE_KEY); }
+    } catch (e) { console.warn('autosave', e); }
+    try { this.saved = (await Models.all()).filter((r) => r.model).sort((a, b) => b.t - a.t); }
+    catch (e) { console.warn('autosave', e); const old = safeJSON(localStorage.getItem(AUTOSAVE_KEY)); this.saved = old && old.model ? [{ id: 'm' + old.t, ...old }] : []; }
+  }
+  openSaved(r) { this.flushAutosave(); this.loadModel(r.model, r.name, r.cam); this.modelId = r.id; this.dirty = true; this.ui.updateTitle(); }
+  async deleteSaved(r) { await Models.del(r.id); this.saved = this.saved.filter((x) => x.id !== r.id); if (r.id === this.modelId) { this.modelId = newId(); clearTimeout(this._as); this._asPending = false; } }
+  autosaved() { return this.saved[0] || null; }
   loadModel(json, name = null, cam = null) {
+    this.flushAutosave();
+    this.modelId = newId();
     this.tool?.cancel?.();
     this.model = modelFromJSON(json); this.units.model = this.model;
     this.ctxPath = []; this.sel.clear(); this.hover.clear();
